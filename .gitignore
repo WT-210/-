@@ -1,0 +1,25 @@
+# 数据目录：本目录内容不提交
+data/
+
+# 依赖
+node_modules/
+
+# 身份信息：黑名单配置含校名与真实姓名，严禁提交（对应规范第六条）
+config.json
+*.local.json
+
+# 密码与密钥
+.env
+.env.*
+*.secret
+
+# 论文与支撑材料工作副本
+*.docx
+*.pdf
+*.rar
+*.zip
+
+# 系统
+Thumbs.db
+desktop.ini
+.DS_Store
