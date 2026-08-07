@@ -3,12 +3,13 @@ import { mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 
-import { loadConfig } from "./config.ts";
+import { DEFAULT_LOCAL_CONFIG, loadConfig, loadLocalConfig, type LocalConfig } from "./config.ts";
 import { registerComplianceRoutes } from "./compliance/routes.ts";
 import { createBasicAuth } from "./http/auth.ts";
 import { PayloadTooLargeError, readBody } from "./http/body.ts";
 import { createRouter, sendError, sendJson } from "./http/router.ts";
 import { createStaticHandler } from "./http/static.ts";
+import { registerIdentityRoutes } from "./identity/routes.ts";
 import { UploadStore } from "./staging/upload-store.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -24,17 +25,35 @@ export type ServerOptions = {
   password: string;
   dataDir: string;
   opencodeUrl?: string;
+  /** 本地配置。未提供时从 configPath 读取，读不到则用空配置并给出警告。 */
+  localConfig?: LocalConfig;
+  configPath?: string;
 };
 
 export type RunningServer = {
   url: string;
   port: number;
+  /** 启动自检的警告。调用方应显示给用户，尤其是黑名单为空这一条。 */
+  warnings: string[];
   close: () => Promise<void>;
 };
 
 export async function startServer(options: ServerOptions): Promise<RunningServer> {
   const version = await readVersion();
   await mkdir(options.dataDir, { recursive: true });
+
+  const warnings: string[] = [];
+  let localConfig: LocalConfig;
+
+  if (options.localConfig !== undefined) {
+    localConfig = options.localConfig;
+  } else if (options.configPath !== undefined) {
+    const loaded = await loadLocalConfig(options.configPath);
+    localConfig = loaded.config;
+    warnings.push(...loaded.warnings);
+  } else {
+    localConfig = structuredClone(DEFAULT_LOCAL_CONFIG);
+  }
 
   const authenticate = createBasicAuth(options.password);
   const serveStatic = createStaticHandler(PUBLIC_DIR);
@@ -55,6 +74,7 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
   });
 
   registerComplianceRoutes(router, uploadStore);
+  registerIdentityRoutes(router, uploadStore, () => localConfig);
 
   const server = createServer((req, res) => {
     handle(req, res).catch((error: unknown) => {
@@ -111,6 +131,7 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
   return {
     url: `http://${displayHost}:${port}`,
     port,
+    warnings,
     close: async () => {
       await new Promise<void>((resolvePromise, rejectPromise) => {
         server.close((error) => (error ? rejectPromise(error) : resolvePromise()));
@@ -128,10 +149,15 @@ async function readVersion(): Promise<string> {
 /** 直接执行本文件时启动服务；被测试导入时不自动启动。 */
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
   const config = loadConfig(process.env);
-  const running = await startServer(config);
+  const running = await startServer({ ...config, configPath: join(PROJECT_ROOT, "config.json") });
 
   console.log(`工具站已启动：${running.url}`);
   console.log(`opencode 地址：${config.opencodeUrl}`);
+
+  // 警告必须显眼。黑名单为空会让扫描结果看起来「没问题」，制造虚假安全感。
+  for (const warning of running.warnings) {
+    console.warn(`[警告] ${warning}`);
+  }
 
   const shutdown = async (signal: string): Promise<void> => {
     console.log(`\n收到 ${signal}，正在关闭…`);

@@ -1,0 +1,52 @@
+{
+  "$comment": "复制本文件为 config.json 后填写。config.json 含身份信息，已在 .gitignore 中，绝不可提交。",
+
+  "identityBlacklist": [
+    "示例大学",
+    "示例赛区",
+    "张三",
+    "zhangsan",
+    "李四",
+    "lisi",
+    "王五",
+    "wangwu",
+    "2026123456",
+    "2026123457",
+    "2026123458"
+  ],
+
+  "$blacklistHint": "填入：学校全称与简称、赛区名、三人姓名、姓名拼音（含大小写变体无需分别填写，匹配已忽略大小写）、三人学号。依据格式规范第六条与第十一条，这些信息出现在论文或支撑材料任何位置都可能导致取消评奖资格。",
+
+  "network": {
+    "greenDomains": [
+      "stats.gov.cn",
+      "cnki.net",
+      "wikipedia.org",
+      "nature.com",
+      "science.org",
+      "springer.com",
+      "sciencedirect.com",
+      "arxiv.org",
+      "docs.python.org",
+      "numpy.org",
+      "scipy.org"
+    ],
+
+    "redDomains": [
+      "tieba.baidu.com",
+      "zhihu.com",
+      "xiaohongshu.com",
+      "csdn.net",
+      "github.com",
+      "gitee.com",
+      "bilibili.com",
+      "douyin.com",
+      "weibo.com",
+      "qq.com",
+      "cnblogs.com",
+      "jianshu.com"
+    ],
+
+    "$redHint": "参赛规则第 5 条点名：贴吧、QQ 群、微信群、网络直播间、知乎、小红书、CSDN、GitHub 等。原文用「等」字，清单不封闭，未列出的同类平台会落入黄区由人判断。红名单为软拦：弹窗警告并可强制放行，但放行与拒绝都会写入 AI 日志。"
+  }
+}
