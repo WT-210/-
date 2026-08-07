@@ -4,10 +4,12 @@ import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 
 import { loadConfig } from "./config.ts";
+import { registerComplianceRoutes } from "./compliance/routes.ts";
 import { createBasicAuth } from "./http/auth.ts";
 import { PayloadTooLargeError, readBody } from "./http/body.ts";
 import { createRouter, sendError, sendJson } from "./http/router.ts";
 import { createStaticHandler } from "./http/static.ts";
+import { UploadStore } from "./staging/upload-store.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = resolve(HERE, "..");
@@ -38,6 +40,10 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
   const serveStatic = createStaticHandler(PUBLIC_DIR);
   const router = createRouter();
 
+  // 唯一提交暂存区。重启后必须恢复，否则会丢失已上传文件的引用。
+  const uploadStore = new UploadStore(options.dataDir);
+  await uploadStore.restore();
+
   router.get("/api/health", (_req, res) => {
     sendJson(res, 200, { ok: true, version });
   });
@@ -47,6 +53,8 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
     const body = await readBody(req, MAX_BODY_BYTES);
     sendJson(res, 200, { ok: true, bytes: body.length });
   });
+
+  registerComplianceRoutes(router, uploadStore);
 
   const server = createServer((req, res) => {
     handle(req, res).catch((error: unknown) => {
