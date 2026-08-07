@@ -1,0 +1,73 @@
+/* 赛时可直接修改的朴素样式。无框架、无预处理器、无渐变、无装饰卡片。
+   状态一律同时用颜色与文字标注，避免只靠颜色传递信息。 */
+
+:root {
+  --bg: #f6f7f8;
+  --surface: #ffffff;
+  --border: #d4d7db;
+  --text: #1c1f23;
+  --muted: #5c636b;
+  --ok: #1a7f43;
+  --warn: #9a6400;
+  --bad: #b3261e;
+  --radius: 6px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.topbar {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 12px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.status {
+  margin: 0;
+  color: var(--muted);
+}
+
+.status[data-state="ok"] {
+  color: var(--ok);
+}
+
+.status[data-state="warn"] {
+  color: var(--warn);
+}
+
+.status[data-state="bad"] {
+  color: var(--bad);
+}
+
+#main {
+  padding: 20px;
+}
+
+.notice {
+  max-width: 60ch;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  /* 长文件名与模型名必须换行，不能撑破布局 */
+  overflow-wrap: anywhere;
+}
