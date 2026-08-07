@@ -28,6 +28,7 @@
 - AI 采纳、人工修改与核验说明必须由人填写，不允许 AI 自动生成；非语言润色条目缺失核验说明时禁止导出详情 PDF。
 - `data/`、`config.json`、论文、支撑材料、密码、密钥不得提交到 git。
 - 每项检查必须至少有一个“应当失败”的测试夹具。
+- **扫描版 / 图像化 PDF 必须先判 `hasTextLayer`，再执行任何文本类规则**。实测真实样本（某 11 页官方通知 PDF）为纯扫描件，`inspectPdf` 提取结果只有页间换行符。若不先判定，C01/C04/C09-C13 等全部文本规则会把「检测不到」误报成「内容缺失」，一次体检产生十余条假失败。无文本层时这些规则一律返回 `unavailable` 并提示「PDF 无文本层，请用可复制文字的版本重新导出」。
 
 ---
 
@@ -213,11 +214,15 @@ export type PositionedText = { text: string; page: number; x: number; y: number;
 export type DocumentInspection = {
   kind: "pdf" | "docx";
   pageCount?: number;
-  pages: Array<{ number: number; text: string; items: PositionedText[] }>;
-  metadata: Record<string, string>;
+  pages: Array<{ number: number; text: string; items: PositionedText[]; widthMm: number; heightMm: number }>;
+  metadata: Record<string, string | undefined>;
   marginsMm?: { top: number; right: number; bottom: number; left: number };
   hasTocField?: boolean;
   rawText: string;
+  paragraphs?: string[];
+  /** 扫描版 PDF 为 false。文本类规则必须先判此项，否则集体误判。 */
+  hasTextLayer: boolean;
+  pagesWithoutText?: number[];
 };
 ```
 
