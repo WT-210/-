@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
@@ -85,7 +86,7 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
     });
   });
 
-  async function handle(req: Parameters<Parameters<typeof createServer>[1]>[0], res: Parameters<Parameters<typeof createServer>[1]>[1]): Promise<void> {
+  async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     if (!authenticate(req, res)) return;
 
     const url = new URL(req.url ?? "/", "http://localhost");
