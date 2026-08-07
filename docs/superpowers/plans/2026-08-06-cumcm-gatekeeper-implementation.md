@@ -22,6 +22,13 @@
 - 工具站不得自动修改参赛论文、支撑材料或官方提交客户端状态。
 - Word COM 一律只读打开；调用须置于独立子进程，默认 75 秒超时；超时只终止本次调用新建的 WINWORD 进程，不得杀死用户已打开的 Word。
 - **Word COM 结果一律通过 UTF-8 无 BOM 临时文件回传，禁止解析 PowerShell stdout**。实测 stdout 会损坏中文（`关键词：优化` 变为 `关键词：优�?`），且设置 `[Console]::OutputEncoding` 无效，损坏发生在管道层。stdout 仅用于诊断与错误码。
+- **含中文的 `.ps1` 文件必须存为 UTF-8 带 BOM**，与上一条的输出文件恰好相反。PowerShell 5.1 对无 BOM 文件按 GBK 解码，中文注释末尾字符会吞掉紧随的换行符，把下一行代码并入注释，造成 `ParserError: UnexpectedToken`。实测现象：`# 注释。` 与其下一行的 `if (...) {` 被合并为一行，导致整个 if 块结构断裂。写完脚本必须用以下方式验证语法，不能只靠肉眼：
+
+```powershell
+$errs = $null
+[System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$errs)
+$errs   # 必须为空
+```
 - **docx 检查采用「COM 导出 PDF + 复用 PDF 规则路径」**，而非为 docx 单写一套几何判断。理由：C05 页脚居中与 C14 页边距都依赖文字几何坐标，两套并行实现会分叉，导致同一篇论文以 PDF 与 docx 提交得到不同结论。`ComputeStatistics(2)` 的页数与导出 PDF 的 `numPages` 必须一致，不一致则报 `unavailable` 而不是给出可能错误的数值。单次导出实测约 6.6 秒。
 - RAR 只报告格式与大小，不解析内部文件；完整检查要求使用 ZIP。
 - 所有联网工具权限设为 `ask`；红名单允许用户强制放行，但放行或拒绝都必须写入日志。
