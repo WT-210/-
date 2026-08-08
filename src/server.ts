@@ -11,6 +11,8 @@ import { PayloadTooLargeError, readBody } from "./http/body.ts";
 import { createRouter, sendError, sendJson } from "./http/router.ts";
 import { createStaticHandler } from "./http/static.ts";
 import { registerIdentityRoutes } from "./identity/routes.ts";
+import { registerMd5Routes } from "./md5/routes.ts";
+import { Md5Registry } from "./md5/registry.ts";
 import { UploadStore } from "./staging/upload-store.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -63,6 +65,12 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
   // 唯一提交暂存区。重启后必须恢复，否则会丢失已上传文件的引用。
   const uploadStore = new UploadStore(options.dataDir);
   await uploadStore.restore();
+  const md5Registry = new Md5Registry(join(options.dataDir, "md5-registry.json"), join(options.dataDir, "submission"));
+  await md5Registry.revalidateAll();
+  const md5Timer = setInterval(() => {
+    void md5Registry.revalidateAll().catch((error: unknown) => console.error("[md5] 复检失败:", error));
+  }, 5000);
+  md5Timer.unref();
 
   router.get("/api/health", (_req, res) => {
     sendJson(res, 200, { ok: true, version });
@@ -76,6 +84,7 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
 
   registerComplianceRoutes(router, uploadStore);
   registerIdentityRoutes(router, uploadStore, () => localConfig);
+  registerMd5Routes(router, uploadStore, md5Registry);
 
   const server = createServer((req, res) => {
     handle(req, res).catch((error: unknown) => {
@@ -134,6 +143,7 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
     port,
     warnings,
     close: async () => {
+      clearInterval(md5Timer);
       await new Promise<void>((resolvePromise, rejectPromise) => {
         server.close((error) => (error ? rejectPromise(error) : resolvePromise()));
         server.closeAllConnections();
