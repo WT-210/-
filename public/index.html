@@ -1,21 +1,63 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>国赛守门员</title>
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <h1>国赛守门员</h1>
-    <p class="status" id="status" role="status" aria-live="polite">正在连接…</p>
-  </header>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="主导航">
+      <div class="brand"><span class="brand-mark">C</span><div><strong>国赛守门员</strong><small>竞赛工作台</small></div></div>
+      <nav>
+        <button class="nav-item active" data-view-target="overview">总览</button>
+        <button class="nav-item" data-view-target="chat">AI 对话</button>
+        <button class="nav-item" data-view-target="compliance">论文体检</button>
+        <button class="nav-item" data-view-target="ai-log">AI 日志</button>
+        <button class="nav-item" data-view-target="submission">提交闸门</button>
+      </nav>
+      <div class="sidebar-foot"><span class="dot" id="network-dot"></span><span id="network-label">联网策略检查中</span></div>
+    </aside>
 
-  <main id="main">
-    <p class="notice">基础层已就绪。体检、对话、AI 日志与提交视图将在后续任务中构建。</p>
-  </main>
+    <div class="content-shell">
+      <header class="topbar">
+        <div><p class="eyebrow">2026 高教社杯</p><h1 id="page-title">总览</h1></div>
+        <div class="topbar-status" id="status" role="status" aria-live="polite">正在连接…</div>
+      </header>
 
+      <main id="main">
+        <section id="view-overview" class="view active" aria-labelledby="overview-title">
+          <div class="section-heading"><div><h2 id="overview-title">赛时状态</h2><p>把需要人工确认的风险集中在一个屏面内。</p></div><button class="button secondary" data-action="refresh">刷新状态</button></div>
+          <div class="deadline-strip" id="deadlines"><div><span>MD5 上传截止</span><strong>加载中</strong></div><div><span>电子文档上传截止</span><strong>加载中</strong></div><div><span>当前阶段</span><strong>加载中</strong></div></div>
+          <div class="overview-grid"><div class="panel"><div class="panel-title"><h3>四道闸门</h3><span class="muted">实时</span></div><ul class="status-list" id="gate-status"><li><span class="status-badge pending">等待</span>论文与支撑材料</li><li><span class="status-badge pending">等待</span>合规体检</li><li><span class="status-badge pending">等待</span>身份泄露扫描</li><li><span class="status-badge pending">等待</span>MD5 登记</li></ul></div><div class="panel"><div class="panel-title"><h3>最近提醒</h3></div><div id="alerts" class="alert-list"><p class="muted">暂无提醒</p></div></div></div>
+        </section>
+
+        <section id="view-chat" class="view" aria-labelledby="chat-title">
+          <div class="section-heading"><div><h2 id="chat-title">AI 对话</h2><p>所有会话与工具调用均进入 AI 使用记录。</p></div><button class="button secondary" data-action="new-session">新建会话</button></div>
+          <div class="chat-layout"><div class="panel session-panel"><h3>会话</h3><div id="session-list" class="session-list"></div></div><div class="panel chat-panel"><div class="chat-toolbar"><label>模型<select id="model-select"><option>加载中</option></select></label><label>工作流<select id="stage-select"><option value="建模">建模</option><option value="语言润色">语言润色</option><option value="代码调试">代码调试</option><option value="查合规">查合规</option></select></label></div><div id="message-list" class="message-list"><p class="muted">选择会话开始。</p></div><form id="prompt-form" class="prompt-form"><label class="sr-only" for="prompt-input">输入消息</label><textarea id="prompt-input" rows="3" placeholder="输入本轮问题" required></textarea><button class="button primary" type="submit">发送</button></form></div></div>
+        </section>
+
+        <section id="view-compliance" class="view" aria-labelledby="compliance-title">
+          <div class="section-heading"><div><h2 id="compliance-title">论文体检</h2><p>体检针对服务器暂存区中的唯一文件副本。</p></div><button class="button primary" data-action="run-compliance">开始体检</button></div>
+          <div class="upload-grid"><div class="panel upload-panel"><label for="paper-file">参赛论文（PDF / Word）</label><input id="paper-file" type="file" accept=".pdf,.docx,.doc"><p id="paper-meta" class="file-meta">未上传</p><button class="button secondary" data-upload="paper" type="button">上传论文</button></div><div class="panel upload-panel"><label for="support-file">支撑材料（ZIP / RAR）</label><input id="support-file" type="file" accept=".zip,.rar"><p id="support-meta" class="file-meta">未上传</p><button class="button secondary" data-upload="support" type="button">上传支撑材料</button></div></div>
+          <div id="compliance-summary" class="summary-line muted">尚未生成报告</div><div id="compliance-results" class="finding-list"></div>
+        </section>
+
+        <section id="view-ai-log" class="view" aria-labelledby="ai-log-title">
+          <div class="section-heading"><div><h2 id="ai-log-title">AI 使用日志</h2><p>提交详情前必须补齐人工采纳、修改和核验记录。</p></div><div class="button-row"><button class="button secondary" data-action="refresh-log">刷新日志</button><button class="button primary" data-action="export-report">导出详情 PDF</button></div></div>
+          <div id="log-validation" class="callout muted">加载中</div><div id="ai-log-list" class="log-list"></div>
+        </section>
+
+        <section id="view-submission" class="view" aria-labelledby="submission-title">
+          <div class="section-heading"><div><h2 id="submission-title">提交闸门</h2><p>最终客户端必须选择服务器暂存区中的同一对文件。</p></div><button class="button secondary" data-action="revalidate-md5">重新核验 MD5</button></div>
+          <div id="staged-files" class="panel file-table"></div><div id="md5-records" class="panel md5-table"></div><div id="source-traces" class="panel source-table"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="permission-dialog" role="dialog" aria-labelledby="permission-title"><form method="dialog"><h2 id="permission-title">联网权限请求</h2><p id="permission-detail"></p><div class="button-row"><button class="button secondary" value="reject" data-permission-response="reject">拒绝</button><button class="button primary" value="once" data-permission-response="once">仅本次允许</button></div></form></dialog>
   <script type="module" src="/app.js"></script>
 </body>
 </html>
