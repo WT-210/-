@@ -6,7 +6,7 @@ import { readBody } from "../http/body.ts";
 import { sendError, sendJson, type Router } from "../http/router.ts";
 import type { AiLogStore } from "../opencode/ai-log.ts";
 import { JsonStore } from "../storage/json-store.ts";
-import { renderAiUsageHtml, renderDeclaration, validateAiReviews, type AiReview, type AiUsageEntry } from "./ai-usage.ts";
+import { renderAiUsageHtml, renderDeclaration, validateAiReviews, validateReviewEntry, type AiReview, type AiUsageEntry } from "./ai-usage.ts";
 import { exportAiUsagePdf } from "./word-export.ts";
 
 export function registerReportRoutes(router: Router, aiLog: AiLogStore, dataDir: string): void {
@@ -22,6 +22,8 @@ export function registerReportRoutes(router: Router, aiLog: AiLogStore, dataDir:
     const body = await readJson(req);
     const review = normalizeReview(body);
     if (review === undefined) return sendError(res, 400, "人工审查字段不完整");
+    const entries = await usageEntries(aiLog);
+    if (!validateReviewEntry(review.entryId, entries)) return sendError(res, 400, "审查条目不存在");
     const value = await reviews.read();
     const index = value.findIndex((item) => item.entryId === review.entryId);
     if (index === -1) value.push(review);

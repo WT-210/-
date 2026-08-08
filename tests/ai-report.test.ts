@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   renderAiUsageHtml,
   renderDeclaration,
+  validateReviewEntry,
   validateAiReviews,
   type AiReview,
   type AiUsageEntry,
@@ -64,4 +65,9 @@ test("report escapes model output instead of injecting HTML", () => {
   const html = renderAiUsageHtml([entry({ output: "<script>alert(1)</script>" })], [review()]);
   assert.doesNotMatch(html, /<script>/);
   assert.match(html, /&lt;script&gt;/);
+});
+
+test("review entry IDs must refer to an existing AI log entry", () => {
+  assert.equal(validateReviewEntry("entry-1", [entry({ id: "entry-1" })]), true);
+  assert.equal(validateReviewEntry("missing-entry", [entry({ id: "entry-1" })]), false);
 });

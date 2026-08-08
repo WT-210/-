@@ -66,5 +66,10 @@ export function serveEventStream(req: IncomingMessage, res: ServerResponse, buff
 }
 
 function writeEvent(res: ServerResponse, event: BufferedEvent): void {
-  res.write(`id: ${event.id}\nevent: opencode\ndata: ${JSON.stringify(event.event)}\n\n`);
+  res.write(serializeBufferedEvent(event));
+}
+
+export function serializeBufferedEvent(event: BufferedEvent): string {
+  const eventName = event.event.type.startsWith("network.") ? event.event.type : "opencode";
+  return `id: ${event.id}\nevent: ${eventName}\ndata: ${JSON.stringify(event.event)}\n\n`;
 }

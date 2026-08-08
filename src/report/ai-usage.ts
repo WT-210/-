@@ -45,6 +45,10 @@ export function validateAiReviews(entries: AiUsageEntry[], reviews: AiReview[]):
   };
 }
 
+export function validateReviewEntry(entryId: string, entries: AiUsageEntry[]): boolean {
+  return entries.some((entry) => entry.id === entryId);
+}
+
 export function renderDeclaration(usage: { used: boolean; purposes?: string }): string {
   const label = "【插入参考文献之前】\n";
   if (!usage.used) return `${label}本参赛队在竞赛过程中未使用任何 AI 工具。`;

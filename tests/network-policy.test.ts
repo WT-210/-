@@ -11,6 +11,7 @@ import {
   findUncoveredNetworkTools,
   type NetworkPolicy,
 } from "../src/opencode/network-policy.ts";
+import { serializeBufferedEvent } from "../src/opencode/events.ts";
 
 const POLICY: NetworkPolicy = { greenDomains: [], redDomains: [] };
 
@@ -56,4 +57,12 @@ test("source tracker persists one trace per session message tool and URL", async
 
 test("startup coverage reports unknown network-capable tools", () => {
   assert.deepEqual(findUncoveredNetworkTools(["webfetch", "github_search_code", "custom_browser_fetch"]), ["custom_browser_fetch"]);
+});
+
+test("SSE serializes app event types so browser listeners receive warnings", () => {
+  const payload = serializeBufferedEvent({
+    id: "7",
+    event: { type: "network.permission", properties: { permission: { id: "p1" }, decision: classifyPermission({ tool: "websearch", input: { query: "data" } }, POLICY) } },
+  });
+  assert.match(payload, /^id: 7\nevent: network\.permission\n/);
 });

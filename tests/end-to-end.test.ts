@@ -36,6 +36,13 @@ test("final gate is ready only while both staged files retain registered bytes",
     const payload = (await invalid.json()) as { ready: boolean; reasons: string[] };
     assert.equal(payload.ready, false);
     assert.ok(payload.reasons.includes("md5_invalid"));
+
+    const replacement = await fetch(`${server.url}/api/staging/paper?filename=论文-v2.pdf`, { method: "PUT", headers: { authorization: AUTH }, body: PAPER });
+    assert.equal(replacement.status, 201);
+    const replacedReady = await fetch(`${server.url}/api/ready`, { headers: { authorization: AUTH } });
+    const replacedPayload = (await replacedReady.json()) as { ready: boolean; reasons: string[] };
+    assert.equal(replacedPayload.ready, false);
+    assert.ok(replacedPayload.reasons.includes("md5_invalid"));
   } finally {
     await server.close();
   }
