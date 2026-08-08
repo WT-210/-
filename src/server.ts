@@ -16,6 +16,7 @@ import { Md5Registry } from "./md5/registry.ts";
 import { AiLogStore } from "./opencode/ai-log.ts";
 import { OpenCodeGateway } from "./opencode/client.ts";
 import { registerOpenCodeRoutes } from "./opencode/routes.ts";
+import { findUncoveredNetworkTools, SourceTracker } from "./opencode/network-policy.ts";
 import { UploadStore } from "./staging/upload-store.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -76,6 +77,15 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
   md5Timer.unref();
   const openCodeGateway = new OpenCodeGateway(options.opencodeUrl ?? "http://127.0.0.1:4096");
   const aiLog = new AiLogStore(join(options.dataDir, "ai-log.json"), openCodeGateway);
+  const sourceTracker = new SourceTracker(join(options.dataDir, "url-trace.json"));
+  if (options.opencodeUrl !== undefined) {
+    try {
+      const uncovered = findUncoveredNetworkTools(await openCodeGateway.listToolIds());
+      if (uncovered.length > 0) warnings.push(`红色警告：发现未被权限策略覆盖的联网工具：${uncovered.join("、")}`);
+    } catch (error) {
+      warnings.push(`红色警告：无法完成 OpenCode 联网工具权限覆盖自检：${error instanceof Error ? error.message : "未知错误"}`);
+    }
+  }
 
   router.get("/api/health", (_req, res) => {
     sendJson(res, 200, { ok: true, version });
@@ -90,7 +100,10 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
   registerComplianceRoutes(router, uploadStore);
   registerIdentityRoutes(router, uploadStore, () => localConfig);
   registerMd5Routes(router, uploadStore, md5Registry);
-  const openCodeRoutes = registerOpenCodeRoutes(router, openCodeGateway, aiLog);
+  const openCodeRoutes = registerOpenCodeRoutes(router, openCodeGateway, aiLog, {
+    getPolicy: () => localConfig.network,
+    sourceTracker,
+  });
 
   const server = createServer((req, res) => {
     handle(req, res).catch((error: unknown) => {

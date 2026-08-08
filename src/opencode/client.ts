@@ -45,6 +45,11 @@ export class OpenCodeGateway {
     );
   }
 
+  async listToolIds(): Promise<string[]> {
+    const response = await this.client.tool.ids({ throwOnError: true });
+    return response.data;
+  }
+
   async listSessions(): Promise<SessionRef[]> {
     const response = await this.client.session.list({ throwOnError: true });
     return response.data.map(({ id, title, time }) => ({ id, title, time }));

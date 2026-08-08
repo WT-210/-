@@ -1,7 +1,15 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Event } from "@opencode-ai/sdk";
+import type { NetworkDecision, SourceTrace } from "./network-policy.ts";
 
-export type BufferedEvent = { id: string; event: Event };
+export type AppEvent = Event | {
+  type: "network.permission";
+  properties: { permission: unknown; decision: NetworkDecision };
+} | {
+  type: "network.source-warning";
+  properties: SourceTrace;
+};
+export type BufferedEvent = { id: string; event: AppEvent };
 type EventListener = (event: BufferedEvent) => void;
 
 export class EventBuffer {
@@ -14,7 +22,7 @@ export class EventBuffer {
     this.limit = limit;
   }
 
-  publish(event: Event): BufferedEvent {
+  publish(event: AppEvent): BufferedEvent {
     this.sequence += 1;
     const buffered = { id: String(this.sequence), event };
     this.history.push(buffered);
