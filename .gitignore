@@ -1,6 +1,9 @@
 # 数据目录：本目录内容不提交
 data/
 
+# 隔离开发工作区
+.worktrees/
+
 # 依赖
 node_modules/
 
