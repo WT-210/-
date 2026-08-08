@@ -32,6 +32,25 @@ test("registration persists and any byte change invalidates MD5", async () => {
   assert.equal((await afterRestart.revalidateAll())[0]?.valid, false);
 });
 
+test("concurrent revalidation cannot overwrite a newer registration", async () => {
+  const dir = await tempDir();
+  const file = join(dir, "submission", "paper.pdf");
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, "old");
+
+  const registryPath = join(dir, "md5-registry.json");
+  const registry = new Md5Registry(registryPath, join(dir, "submission"));
+  await registry.register(file, "旧登记");
+  await writeFile(file, "new bytes");
+
+  await Promise.all([registry.register(file, "新登记"), registry.revalidateAll()]);
+
+  const restored = new Md5Registry(registryPath, join(dir, "submission"));
+  const [record] = await restored.revalidateAll();
+  assert.equal(record?.actor, "新登记");
+  assert.equal(record?.valid, true);
+});
+
 test("registry rejects files outside the submission directory", async () => {
   const dir = await tempDir();
   const outside = join(dir, "outside.pdf");

@@ -31,6 +31,7 @@ export class Md5Registry {
   private readonly store: JsonStore<Md5Record[]>;
   private readonly submissionDirectory: string;
   private recordsValue: Md5Record[] | undefined;
+  private queue: Promise<void> = Promise.resolve();
 
   constructor(filePath: string, submissionDirectory: string) {
     this.store = new JsonStore<Md5Record[]>(filePath, []);
@@ -38,6 +39,21 @@ export class Md5Registry {
   }
 
   async register(filePath: string, actor: string): Promise<Md5Record> {
+    return await this.runExclusive(() => this.registerNow(filePath, actor));
+  }
+
+  async revalidateAll(): Promise<Md5Record[]> {
+    return await this.runExclusive(() => this.revalidateAllNow());
+  }
+
+  async list(): Promise<Md5Record[]> {
+    return await this.runExclusive(async () => {
+      const records = await this.load();
+      return records.map((record) => ({ ...record }));
+    });
+  }
+
+  private async registerNow(filePath: string, actor: string): Promise<Md5Record> {
     const normalizedActor = actor.trim();
     if (normalizedActor === "") throw new Error("缺少登记人");
 
@@ -62,7 +78,7 @@ export class Md5Registry {
     return record;
   }
 
-  async revalidateAll(): Promise<Md5Record[]> {
+  private async revalidateAllNow(): Promise<Md5Record[]> {
     const records = await this.load();
     let changed = false;
 
@@ -92,11 +108,6 @@ export class Md5Registry {
     return records.map((record) => ({ ...record }));
   }
 
-  async list(): Promise<Md5Record[]> {
-    const records = await this.load();
-    return records.map((record) => ({ ...record }));
-  }
-
   private async load(): Promise<Md5Record[]> {
     if (this.recordsValue === undefined) this.recordsValue = await this.store.read();
     return this.recordsValue;
@@ -109,6 +120,15 @@ export class Md5Registry {
       throw new Error("MD5 登记文件必须位于 data/submission 目录内");
     }
     return normalized;
+  }
+
+  private runExclusive<T>(operation: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(operation);
+    this.queue = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
   }
 }
 
