@@ -17,6 +17,7 @@ import { AiLogStore } from "./opencode/ai-log.ts";
 import { OpenCodeGateway } from "./opencode/client.ts";
 import { registerOpenCodeRoutes } from "./opencode/routes.ts";
 import { findUncoveredNetworkTools, SourceTracker } from "./opencode/network-policy.ts";
+import { registerReportRoutes } from "./report/routes.ts";
 import { UploadStore } from "./staging/upload-store.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -104,6 +105,7 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
     getPolicy: () => localConfig.network,
     sourceTracker,
   });
+  registerReportRoutes(router, aiLog, options.dataDir);
 
   const server = createServer((req, res) => {
     handle(req, res).catch((error: unknown) => {
