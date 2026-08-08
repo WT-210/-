@@ -41,6 +41,22 @@ export function registerMd5Routes(router: Router, uploadStore: UploadStore, regi
     sendJson(res, 200, { ok: true, records: records.map((record) => describeRecord(record, findStagedByPath(uploadStore, record.path))) });
   });
 
+  router.get("/api/ready", async (_req, res) => {
+    const records = await registry.revalidateAll();
+    const reasons: string[] = [];
+    for (const kind of ["paper", "support"] as const) {
+      const staged = uploadStore.get(kind);
+      if (staged === undefined) {
+        reasons.push(`${kind}_missing`);
+        continue;
+      }
+      const record = records.find((item) => item.path === staged.path);
+      if (record === undefined) reasons.push("md5_missing");
+      else if (!record.valid) reasons.push("md5_invalid");
+    }
+    sendJson(res, 200, reasons.length === 0 ? { ready: true } : { ready: false, reasons: [...new Set(reasons)] });
+  });
+
   router.get("/api/deadlines", (_req, res) => {
     sendJson(res, 200, getDeadlineState());
   });
