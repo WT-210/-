@@ -13,6 +13,9 @@ import { createStaticHandler } from "./http/static.ts";
 import { registerIdentityRoutes } from "./identity/routes.ts";
 import { registerMd5Routes } from "./md5/routes.ts";
 import { Md5Registry } from "./md5/registry.ts";
+import { AiLogStore } from "./opencode/ai-log.ts";
+import { OpenCodeGateway } from "./opencode/client.ts";
+import { registerOpenCodeRoutes } from "./opencode/routes.ts";
 import { UploadStore } from "./staging/upload-store.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -71,6 +74,8 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
     void md5Registry.revalidateAll().catch((error: unknown) => console.error("[md5] 复检失败:", error));
   }, 5000);
   md5Timer.unref();
+  const openCodeGateway = new OpenCodeGateway(options.opencodeUrl ?? "http://127.0.0.1:4096");
+  const aiLog = new AiLogStore(join(options.dataDir, "ai-log.json"), openCodeGateway);
 
   router.get("/api/health", (_req, res) => {
     sendJson(res, 200, { ok: true, version });
@@ -85,6 +90,7 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
   registerComplianceRoutes(router, uploadStore);
   registerIdentityRoutes(router, uploadStore, () => localConfig);
   registerMd5Routes(router, uploadStore, md5Registry);
+  const openCodeRoutes = registerOpenCodeRoutes(router, openCodeGateway, aiLog);
 
   const server = createServer((req, res) => {
     handle(req, res).catch((error: unknown) => {
@@ -144,6 +150,7 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
     warnings,
     close: async () => {
       clearInterval(md5Timer);
+      openCodeRoutes.close();
       await new Promise<void>((resolvePromise, rejectPromise) => {
         server.close((error) => (error ? rejectPromise(error) : resolvePromise()));
         server.closeAllConnections();
